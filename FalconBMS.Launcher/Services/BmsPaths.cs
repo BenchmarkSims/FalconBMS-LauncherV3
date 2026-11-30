@@ -81,23 +81,31 @@ public static class BmsPaths
 
         try
         {
-            string fromJson = Path.Combine(from, "JSON");
             string toJson = Path.Combine(to, "JSON");
-            if (Directory.Exists(fromJson) && !Directory.Exists(toJson))
-            {
-                Directory.CreateDirectory(toJson);
-                foreach (string file in Directory.GetFiles(fromJson))
-                    File.Copy(file, Path.Combine(toJson, Path.GetFileName(file)), overwrite: false);
-            }
+            if (Directory.Exists(toJson))
+                return;
+            Directory.CreateDirectory(toJson);
 
-            string fromSuppress = Path.Combine(from, "DeviceSuppress.txt");
-            string toSuppress = Path.Combine(to, "DeviceSuppress.txt");
-            if (File.Exists(fromSuppress) && !File.Exists(toSuppress))
-                File.Copy(fromSuppress, toSuppress, overwrite: false);
+            string fromJson = Path.Combine(from, "JSON");
+            if (Directory.Exists(fromJson))
+                CopyNew(Directory.GetFiles(fromJson), toJson);
+
+            CopyNew(Directory.GetFiles(from, "Setup.v100.*.xml"), to);
+            CopyNew(Directory.GetFiles(from, "DeviceSuppress.txt"), to);
         }
         catch (Exception ex)
         {
             DebugDiagnosticsService.Exception(ex, $"Copying Launcher files from {from} to {to} failed");
+        }
+    }
+
+    private static void CopyNew(IEnumerable<string> files, string to)
+    {
+        foreach (string file in files)
+        {
+            string target = Path.Combine(to, Path.GetFileName(file));
+            if (!File.Exists(target))
+                File.Copy(file, target);
         }
     }
 
