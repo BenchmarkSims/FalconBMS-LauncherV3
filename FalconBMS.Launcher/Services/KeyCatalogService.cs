@@ -43,7 +43,7 @@ public sealed class KeyCatalogService
         if (string.IsNullOrWhiteSpace(baseDir))
             return catalogs;
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.InstallConfigDir(baseDir);
 
         if (!Directory.Exists(configDir))
         {

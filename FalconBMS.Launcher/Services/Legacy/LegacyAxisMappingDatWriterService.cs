@@ -18,7 +18,7 @@ public sealed class LegacyAxisMappingDatWriterService
     {
         string actionId = DebugDiagnosticsService.CreateActionId("AXISDAT");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string path = Path.Combine(configDir, "axismapping.dat");

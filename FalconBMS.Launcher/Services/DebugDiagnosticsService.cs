@@ -45,7 +45,7 @@ public static class DebugDiagnosticsService
         if (string.IsNullOrWhiteSpace(baseDir))
             return;
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.LogDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string logPath = Path.Combine(configDir, "Launcher_Log.txt");

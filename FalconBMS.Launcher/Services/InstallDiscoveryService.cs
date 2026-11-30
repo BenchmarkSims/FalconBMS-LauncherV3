@@ -1,5 +1,4 @@
 ﻿using FalconBMS.Launcher.Models;
-using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,63 +11,38 @@ namespace FalconBMS.Launcher.Services;
 /// </summary>
 public sealed class InstallDiscoveryService
 {
-    private const string Root = @"SOFTWARE\WOW6432Node\Benchmark Sims";
-
     public IReadOnlyList<BmsInstall> Discover()
     {
-        DebugDiagnosticsService.Info("Start Reading Registry.");
-
-        using var rootKey = Registry.LocalMachine.OpenSubKey(Root, writable: false);
-        if (rootKey is null)
-        {
-            DebugDiagnosticsService.Warn($"Benchmark Sims registry root not found: HKLM\\{Root}");
-            return Array.Empty<BmsInstall>();
-        }
+        DebugDiagnosticsService.Info("Start install discovery.");
 
         var installs = new List<BmsInstall>();
 
-        foreach (var subName in rootKey.GetSubKeyNames())
+        // Locations files first, then the legacy registry keys. Best match first.
+        foreach (var found in Benchmarksims.Falcon.BmsLocations.FindInstalls())
         {
-            try
+            var exe = ResolveFalconExe(found.Path);
+            if (exe is null)
             {
-                using var k = rootKey.OpenSubKey(subName, writable: false);
-                var baseDir = k?.GetValue("baseDir") as string;
-
-                if (string.IsNullOrWhiteSpace(baseDir) || !Directory.Exists(baseDir))
-                {
-                    DebugDiagnosticsService.Warn($"Skipping install '{subName}' because baseDir is missing or invalid: {baseDir}");
-                    continue;
-                }
-
-                var exe = ResolveFalconExe(baseDir!);
-                if (exe is null)
-                {
-                    DebugDiagnosticsService.Warn($"Skipping install '{subName}' because Falcon BMS.exe was not found under: {baseDir}");
-                    continue;
-                }
-
-                var versionDisplay = BuildVersionDisplayFromExe(subName, exe);
-
-                installs.Add(new BmsInstall
-                {
-                    RegistryKeyName = subName,
-                    BaseDir = baseDir!,
-                    FalconExePath = exe,
-                    VersionDisplay = versionDisplay
-                });
-
-                DebugDiagnosticsService.Info($"Discovered install '{subName}' at '{baseDir}' using EXE '{exe}'");
-                DebugDiagnosticsService.Info($"BMS EXE version info: {versionDisplay}");
+                DebugDiagnosticsService.Warn($"Skipping install '{found.Name}' because Falcon BMS.exe was not found under: {found.Path}");
+                continue;
             }
-            catch (Exception ex)
+
+            var versionDisplay = BuildVersionDisplayFromExe(found.Name, exe);
+
+            BmsPaths.Get(found.Path); // FindListed knows it by name from here on
+            installs.Add(new BmsInstall
             {
-                DebugDiagnosticsService.Exception(ex, $"Error while reading install '{subName}'");
-            }
+                RegistryKeyName = found.Name,
+                BaseDir = found.Path,
+                FalconExePath = exe,
+                VersionDisplay = versionDisplay
+            });
+
+            DebugDiagnosticsService.Info($"Discovered install '{found.Name}' at '{found.Path}' using EXE '{exe}'");
+            DebugDiagnosticsService.Info($"BMS EXE version info: {versionDisplay}");
         }
 
-        installs.Sort((a, b) => string.Compare(b.RegistryKeyName, a.RegistryKeyName, StringComparison.OrdinalIgnoreCase));
-
-        DebugDiagnosticsService.Info($"Finished Reading Registry. Install count: {installs.Count}");
+        DebugDiagnosticsService.Info($"Finished install discovery. Install count: {installs.Count}");
         return installs;
     }
 

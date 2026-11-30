@@ -33,7 +33,7 @@ public sealed class UserCfgOverrideService
     {
         DebugDiagnosticsService.Info("Ammending Falcon BMS User.cfg..");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string userCfgPath = Path.Combine(configDir, "Falcon BMS User.cfg");

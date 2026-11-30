@@ -758,10 +758,7 @@ public sealed class MainViewModel : ViewModelBase
     string baseDir)
     {
         string jsonDir =
-            Path.Combine(
-                baseDir,
-                "User",
-                "Config",
+            Path.Combine(BmsPaths.ConfigDir(baseDir),
                 "JSON");
 
         if (!Directory.Exists(jsonDir))
@@ -992,10 +989,7 @@ public sealed class MainViewModel : ViewModelBase
 
         // Step 3: Back up before changing anything
         string configDirectory =
-            Path.Combine(
-                install.BaseDir,
-                "User",
-                "Config");
+            BmsPaths.ConfigDir(install.BaseDir);
 
         LegacyImportBackupResult backup =
             _callbackBackup.CreateJsonCleanupBackup(
@@ -1544,7 +1538,7 @@ public sealed class MainViewModel : ViewModelBase
             DebugDiagnosticsService.InitializeForInstall(SelectedInstall.BaseDir);
             DebugDiagnosticsService.Info("Open User requested.");
 
-            _folders.OpenFolder(Path.Combine(SelectedInstall.BaseDir, "User"));
+            _folders.OpenFolder(BmsPaths.Get(SelectedInstall.BaseDir).UserRoot);
         }
         catch (Exception ex)
         {
@@ -1564,8 +1558,7 @@ public sealed class MainViewModel : ViewModelBase
 
             _folders.OpenFolder(
                 Path.Combine(
-                    SelectedInstall.BaseDir,
-                    "User",
+                    BmsPaths.Get(SelectedInstall.BaseDir).UserRoot,
                     "Pictures"));
         }
         catch (Exception ex)

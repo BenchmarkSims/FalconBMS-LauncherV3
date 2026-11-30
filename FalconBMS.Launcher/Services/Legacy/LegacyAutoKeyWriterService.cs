@@ -33,7 +33,7 @@ public sealed class LegacyAutoKeyWriterService
         string actionId = DebugDiagnosticsService.CreateActionId("KEYOUT");
         DebugDiagnosticsService.Info($"Legacy AUTO key write begin. | ActionId={actionId}");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         foreach (SupportedAircraft aircraft in SupportedAircraftService.GetAircraft())

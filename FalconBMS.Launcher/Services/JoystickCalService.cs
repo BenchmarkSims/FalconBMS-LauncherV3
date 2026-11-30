@@ -71,7 +71,7 @@ public sealed class JoystickCalService
     {
         string actionId = DebugDiagnosticsService.CreateActionId("JOYCAL");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string path = Path.Combine(configDir, "joystick.cal");

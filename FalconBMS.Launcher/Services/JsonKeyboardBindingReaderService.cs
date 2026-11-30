@@ -37,7 +37,7 @@ public sealed class JsonKeyboardBindingReaderService
         string actionId = DebugDiagnosticsService.CreateActionId("JSONREAD");
         DebugDiagnosticsService.Info($"Keyboard JSON read begin. | ActionId={actionId}");
 
-        string jsonDir = Path.Combine(baseDir, "User", "Config", "JSON");
+        string jsonDir = Path.Combine(BmsPaths.ConfigDir(baseDir), "JSON");
 
         bool needsCatalogSync = false;
 

@@ -811,10 +811,7 @@ public sealed class LegacyImportService
     private static string GetConfigDirectory(
         string baseDir)
     {
-        return Path.Combine(
-            baseDir,
-            "User",
-            "Config");
+        return BmsPaths.ConfigDir(baseDir);
     }
 
     private static string? GetExistingPath(

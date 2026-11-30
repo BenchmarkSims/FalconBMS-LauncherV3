@@ -26,7 +26,7 @@ public sealed class JsonKeyboardBindingWriterService
         string actionId = DebugDiagnosticsService.CreateActionId("JSONKEY");
         DebugDiagnosticsService.Info($"Keyboard JSON write begin. | ActionId={actionId}");
 
-        string jsonDir = Path.Combine(baseDir, "User", "Config", "JSON");
+        string jsonDir = Path.Combine(BmsPaths.ConfigDir(baseDir), "JSON");
         Directory.CreateDirectory(jsonDir);
 
         foreach (SupportedAircraft aircraft in SupportedAircraftService.GetAircraft())

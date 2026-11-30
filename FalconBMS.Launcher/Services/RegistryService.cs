@@ -4,7 +4,7 @@ using System.Text;
 namespace FalconBMS.Launcher.Services;
 
 /// <summary>
-/// For reading and writing FalconBMS-related Windows registry values.
+/// Reads and writes per-install values: state.ini for an install listed in a locations file, else the registry.
 /// </summary>
 public sealed class RegistryService
 {
@@ -12,14 +12,52 @@ public sealed class RegistryService
 
     private static string InstallKeyPath(string installKeyName) => $@"{BaseKeyPath}\{installKeyName}";
 
-    public string? ReadString(string installKeyName, string valueName)
+    private static (string Section, string Key) StateName(string valueName) => valueName switch
+    {
+        "curTheater" => ("Theater", "curTheater"),
+        "PilotCallsign" => ("Pilot", "Callsign"),
+        "PilotName" => ("Pilot", "Name"),
+        _ => throw new ArgumentException(valueName)
+    };
+
+    private static object? ReadLegacy(string installKeyName, string valueName)
     {
         using var key = Registry.LocalMachine.OpenSubKey(InstallKeyPath(installKeyName), writable: false);
-        return key?.GetValue(valueName) as string;
+        return key?.GetValue(valueName);
+    }
+
+    // A value not in state.ini yet comes from the newest legacy install of the same edition, as the game does.
+    private static object? ReadFallback(bool isInternal, string valueName)
+    {
+        using var root = Registry.LocalMachine.OpenSubKey(BaseKeyPath, writable: false);
+        string? name = root?.GetSubKeyNames()
+            .Where(n => n.StartsWith("Falcon BMS ", StringComparison.OrdinalIgnoreCase) &&
+                        n.EndsWith("(Internal)", StringComparison.OrdinalIgnoreCase) == isInternal)
+            .OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault();
+        return name is null ? null : ReadLegacy(name, valueName);
+    }
+
+    public string? ReadString(string installKeyName, string valueName)
+    {
+        if (BmsPaths.FindListed(installKeyName) is { } install)
+        {
+            var (section, stateKey) = StateName(valueName);
+            return BmsPaths.ReadState(install, section, stateKey) ?? ReadFallback(install.Internal, valueName) as string;
+        }
+
+        return ReadLegacy(installKeyName, valueName) as string;
     }
 
     public void WriteString(string installKeyName, string valueName, string value)
     {
+        if (BmsPaths.FindListed(installKeyName) is { } install)
+        {
+            var (section, stateKey) = StateName(valueName);
+            BmsPaths.WriteState(install, section, stateKey, value);
+            return;
+        }
+
         using var key = Registry.LocalMachine.OpenSubKey(InstallKeyPath(installKeyName), writable: true);
         if (key is null)
             throw new InvalidOperationException($"Registry key not found: HKLM\\{InstallKeyPath(installKeyName)}");
@@ -29,12 +67,25 @@ public sealed class RegistryService
 
     public byte[]? ReadBinary(string installKeyName, string valueName)
     {
-        using var key = Registry.LocalMachine.OpenSubKey(InstallKeyPath(installKeyName), writable: false);
-        return key?.GetValue(valueName) as byte[];
+        if (BmsPaths.FindListed(installKeyName) is { } install)
+        {
+            var (section, stateKey) = StateName(valueName);
+            string? text = BmsPaths.ReadState(install, section, stateKey);
+            return text is not null ? Encoding.ASCII.GetBytes(text) : ReadFallback(install.Internal, valueName) as byte[];
+        }
+
+        return ReadLegacy(installKeyName, valueName) as byte[];
     }
 
     public void WriteBinary(string installKeyName, string valueName, byte[] value)
     {
+        if (BmsPaths.FindListed(installKeyName) is { } install)
+        {
+            var (section, stateKey) = StateName(valueName);
+            BmsPaths.WriteState(install, section, stateKey, Encoding.ASCII.GetString(value).TrimEnd('\0'));
+            return;
+        }
+
         using var key = Registry.LocalMachine.OpenSubKey(InstallKeyPath(installKeyName), writable: true);
         if (key is null)
             throw new InvalidOperationException($"Registry key not found: HKLM\\{InstallKeyPath(installKeyName)}");

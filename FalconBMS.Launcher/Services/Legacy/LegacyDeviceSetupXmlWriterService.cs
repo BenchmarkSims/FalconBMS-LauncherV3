@@ -22,7 +22,7 @@ public sealed class LegacyDeviceSetupXmlWriterService
     {
         string actionId = DebugDiagnosticsService.CreateActionId("SETUPXML");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         foreach (DeviceBindingProfile profile in deviceProfiles)

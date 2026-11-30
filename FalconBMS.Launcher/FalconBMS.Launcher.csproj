@@ -39,6 +39,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Assets\AVC.png" />
     <None Remove="Assets\background-header-dark.jpg" />
     <None Remove="Assets\background-header-dark.png" />

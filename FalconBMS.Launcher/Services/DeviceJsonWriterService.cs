@@ -30,7 +30,7 @@ public sealed class DeviceJsonWriterService
             return;
         }
 
-        string jsonDir = Path.Combine(baseDir, "User", "Config", "JSON");
+        string jsonDir = Path.Combine(BmsPaths.ConfigDir(baseDir), "JSON");
         Directory.CreateDirectory(jsonDir);
 
         foreach (DeviceBindingProfile profile in deviceProfiles)

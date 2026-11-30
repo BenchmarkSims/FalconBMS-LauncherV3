@@ -776,7 +776,7 @@ public sealed class BindingJsonImportExportService
     private static string GetJsonDir(
         string baseDir)
     {
-        return Path.Combine(baseDir, "User", "Config", "JSON");
+        return Path.Combine(BmsPaths.ConfigDir(baseDir), "JSON");
     }
 
     private static string SanitizeFileNameSegment(

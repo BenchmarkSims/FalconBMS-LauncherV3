@@ -20,7 +20,7 @@ public sealed class PopFileService
         bool applyKeyFileOverride)
     {
         string pilotCallsign = _callsign.ReadPilotCallsign(installKeyName);
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         string backupDir = Path.Combine(configDir, "Backup");
         string filename = Path.Combine(configDir, pilotCallsign + ".pop");
         string backupName = Path.Combine(backupDir, pilotCallsign + ".pop");

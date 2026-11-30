@@ -39,7 +39,7 @@ public sealed class CallsignService
         if (string.Equals(pilotNameText, DefaultPilotName, StringComparison.Ordinal))
             return false;
 
-        string lbkPath = Path.Combine(baseDir, "User", "Config", pilotCallsign + ".lbk");
+        string lbkPath = Path.Combine(BmsPaths.ConfigDir(baseDir), pilotCallsign + ".lbk");
 
         if (!File.Exists(lbkPath))
             return false;
@@ -55,7 +55,7 @@ public sealed class CallsignService
 
     public void CreateLogbookIfMissing(string baseDir, string pilotCallsign, string pilotName)
     {
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string lbkPath = Path.Combine(configDir, pilotCallsign + ".lbk");

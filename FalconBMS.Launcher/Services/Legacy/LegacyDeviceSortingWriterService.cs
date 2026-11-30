@@ -16,10 +16,7 @@ public sealed class LegacyDeviceSortingWriterService
         string baseDir,
         IReadOnlyList<DeviceBindingProfile> deviceProfiles)
     {
-        string path = Path.Combine(
-            baseDir,
-            "User",
-            "Config",
+        string path = Path.Combine(BmsPaths.ConfigDir(baseDir),
             "DeviceSorting.txt");
 
         try
@@ -55,7 +52,7 @@ public sealed class LegacyDeviceSortingWriterService
     {
         string actionId = DebugDiagnosticsService.CreateActionId("DEVSORT");
 
-        string configDir = Path.Combine(baseDir, "User", "Config");
+        string configDir = BmsPaths.ConfigDir(baseDir);
         Directory.CreateDirectory(configDir);
 
         string path = Path.Combine(configDir, "DeviceSorting.txt");

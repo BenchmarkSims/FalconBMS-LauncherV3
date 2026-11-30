@@ -10,10 +10,7 @@ public static class DeviceSuppressListService
     {
         var suppressedGuids = new HashSet<Guid>();
 
-        string path = Path.Combine(
-            baseDir,
-            "User",
-            "Config",
+        string path = Path.Combine(BmsPaths.ConfigDir(baseDir),
             "DeviceSuppress.txt");
 
         if (!File.Exists(path))

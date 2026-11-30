@@ -14,26 +14,31 @@ public sealed class TheaterDiscoveryService
         // Match legacy path exactly
         var theaterLstPath = Path.Combine(installDir, "Data", "Terrdata", "TheaterDefinition", "theater.lst");
 
-        // Backup path (you observed User\Config\Backup exists)
-        var backupDir = Path.Combine(installDir, "User", "Config", "Backup");
-        Directory.CreateDirectory(backupDir);
-        var backupPath = Path.Combine(backupDir, "theater.lst");
-
-        // Backup once (same behavior: only if backup doesn't exist yet)
-        if (!File.Exists(backupPath) && File.Exists(theaterLstPath))
-            File.Copy(theaterLstPath, backupPath, overwrite: false);
-
-        // Clear read-only attribute if file exists
-        if (File.Exists(theaterLstPath))
+        // User folders: the shipped list stays untouched.
+        bool listed = BmsPaths.Get(installDir).Listed;
+        if (!listed)
         {
-            var attrs = File.GetAttributes(theaterLstPath);
-            if ((attrs & FileAttributes.ReadOnly) != 0)
-                File.SetAttributes(theaterLstPath, attrs & ~FileAttributes.ReadOnly);
-        }
-        else
-        {
-            // Ensure directory exists before we write
-            Directory.CreateDirectory(Path.GetDirectoryName(theaterLstPath)!);
+            // Backup path (you observed User\Config\Backup exists)
+            var backupDir = Path.Combine(BmsPaths.ConfigDir(installDir), "Backup");
+            Directory.CreateDirectory(backupDir);
+            var backupPath = Path.Combine(backupDir, "theater.lst");
+
+            // Backup once (same behavior: only if backup doesn't exist yet)
+            if (!File.Exists(backupPath) && File.Exists(theaterLstPath))
+                File.Copy(theaterLstPath, backupPath, overwrite: false);
+
+            // Clear read-only attribute if file exists
+            if (File.Exists(theaterLstPath))
+            {
+                var attrs = File.GetAttributes(theaterLstPath);
+                if ((attrs & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(theaterLstPath, attrs & ~FileAttributes.ReadOnly);
+            }
+            else
+            {
+                // Ensure directory exists before we write
+                Directory.CreateDirectory(Path.GetDirectoryName(theaterLstPath)!);
+            }
         }
 
         // Recursively scan all subdirectories under /Data for *.tdf
@@ -53,7 +58,10 @@ public sealed class TheaterDiscoveryService
             .Select(t => t.Substring(dataRoot.Length).TrimStart('\\'))
             .ToArray();
 
-        File.WriteAllLines(theaterLstPath, relPaths);
+        if (listed)
+            WriteUserList(installDir, theaterLstPath, relPaths);
+        else
+            File.WriteAllLines(theaterLstPath, relPaths);
 
         // Extract "name " line from each TDF and return list (preserve order)
         var theaters = new List<string>(theaterFiles.Length);
@@ -76,5 +84,23 @@ public sealed class TheaterDiscoveryService
         }
 
         return theaters;
+    }
+
+    // Theaters missing from the shipped list go to the user's theater.lst, which the game reads after it.
+    private static void WriteUserList(string installDir, string shippedPath, string[] relPaths)
+    {
+        static string Normal(string line) => line.Trim().Replace('/', '\\').ToLowerInvariant();
+
+        var shipped = new HashSet<string>(
+            File.Exists(shippedPath) ? File.ReadAllLines(shippedPath).Select(Normal) : Array.Empty<string>());
+        string[] added = relPaths.Where(t => !shipped.Contains(Normal(t))).ToArray();
+
+        string userPath = Path.Combine(BmsPaths.ConfigDir(installDir), "theater.lst");
+        string[] current = File.Exists(userPath) ? File.ReadAllLines(userPath) : Array.Empty<string>();
+        if (!current.SequenceEqual(added))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(userPath)!);
+            File.WriteAllLines(userPath, added);
+        }
     }
 }

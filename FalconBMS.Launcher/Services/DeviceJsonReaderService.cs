@@ -49,7 +49,7 @@ public sealed class DeviceJsonReaderService
         string actionId = DebugDiagnosticsService.CreateActionId("JSONHOTASREAD");
         DebugDiagnosticsService.Info($"Device JSON read begin. DetectedDeviceCount={matches.Count} | ActionId={actionId}");
 
-        string jsonDir = Path.Combine(baseDir, "User", "Config", "JSON");
+        string jsonDir = Path.Combine(BmsPaths.ConfigDir(baseDir), "JSON");
         var profiles = new List<DeviceBindingProfile>();
         Dictionary<string, SavedDeviceJsonGroup> savedProfilesByDurableKey = LoadSavedDeviceJson(jsonDir, actionId);
         var matchedSavedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

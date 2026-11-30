@@ -6,6 +6,7 @@
 
 public sealed class BmsInstall
 {
+    /// <summary>Registry key name of a legacy install, else the name from the locations file.</summary>
     public required string RegistryKeyName { get; init; }
     public required string BaseDir { get; init; }
     public required string FalconExePath { get; init; }
