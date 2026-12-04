@@ -112,6 +112,9 @@ public sealed class MainViewModel : ViewModelBase
                 LoadTheaterForSelectedInstall();
 
                 RefreshLauncherStrips();
+
+                if (!value.CanLaunch)
+                    StatusText = "No Falcon BMS.exe in this install: controls can be edited, start the game from your own build.";
             }
             else
             {
@@ -480,7 +483,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         NormalizeVrState();
 
-        LaunchCommand = new RelayCommand(LaunchSelected, () => SelectedInstall is not null);
+        LaunchCommand = new RelayCommand(LaunchSelected, () => SelectedInstall is { CanLaunch: true });
         UpdateCommand = new RelayCommand(RunUpdaterSelected, () => SelectedInstall is not null);
         OpenDocsCommand = new RelayCommand(OpenDocs, () => SelectedInstall is not null);
         OpenUserCommand = new RelayCommand(OpenUser, () => SelectedInstall is not null);
@@ -532,8 +535,13 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
+        // The install marked "active" in falcon_bms_locations.json wins, wherever the
+        // Launcher runs from. The remembered pick only applies without one (legacy installs).
         var last = Properties.Settings.Default.LastInstall;
-        SelectedInstall = Installs.FirstOrDefault(i => i.RegistryKeyName == last) ?? Installs[0];
+        SelectedInstall =
+            Installs.FirstOrDefault(i => i.IsActive)
+            ?? Installs.FirstOrDefault(i => i.RegistryKeyName == last)
+            ?? Installs[0];
     }
 
     public void ReloadBindingModelForSelectedInstall()
@@ -1269,7 +1277,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void LaunchSelected()
     {
-        if (SelectedInstall is null) return;
+        if (SelectedInstall is not { CanLaunch: true }) return;
 
         try
         {

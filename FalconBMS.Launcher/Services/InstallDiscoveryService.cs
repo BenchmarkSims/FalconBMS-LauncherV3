@@ -21,13 +21,25 @@ public sealed class InstallDiscoveryService
         foreach (var found in Benchmarksims.Falcon.BmsLocations.FindInstalls())
         {
             var exe = ResolveFalconExe(found.Path);
-            if (exe is null)
+            string versionDisplay;
+            if (exe is not null)
+            {
+                versionDisplay = BuildVersionDisplayFromExe(found.Name, exe);
+            }
+            else if (found.Listed)
+            {
+                // A locations-file entry with no game exe, e.g. a data checkout whose exe is
+                // built elsewhere (the game then picks the "active" entry). Keep it to edit
+                // controls; Launch is disabled for it.
+                exe = "";
+                versionDisplay = found.Version + (found.Internal ? " (Internal, configure only)" : " (configure only)");
+                DebugDiagnosticsService.Info($"Install '{found.Name}' has no Falcon BMS.exe under {found.Path}: configure only.");
+            }
+            else
             {
                 DebugDiagnosticsService.Warn($"Skipping install '{found.Name}' because Falcon BMS.exe was not found under: {found.Path}");
                 continue;
             }
-
-            var versionDisplay = BuildVersionDisplayFromExe(found.Name, exe);
 
             BmsPaths.Get(found.Path); // FindListed knows it by name from here on
             installs.Add(new BmsInstall
@@ -35,10 +47,11 @@ public sealed class InstallDiscoveryService
                 RegistryKeyName = found.Name,
                 BaseDir = found.Path,
                 FalconExePath = exe,
-                VersionDisplay = versionDisplay
+                VersionDisplay = versionDisplay,
+                IsActive = found.Active
             });
 
-            DebugDiagnosticsService.Info($"Discovered install '{found.Name}' at '{found.Path}' using EXE '{exe}'");
+            DebugDiagnosticsService.Info($"Discovered install '{found.Name}' at '{found.Path}' using EXE '{exe}' | Active={found.Active}");
             DebugDiagnosticsService.Info($"BMS EXE version info: {versionDisplay}");
         }
 
