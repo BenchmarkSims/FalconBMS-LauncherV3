@@ -220,6 +220,7 @@ Current keyboard JSON files:
 - KeyboardBindings_F-16.json
 - KeyboardBindings_F-15ABCD.json
 - KeyboardBindings_AV-8B.json
+- KeyboardBindings_F-18C.json
 
 Current device JSON files:
 
@@ -233,7 +234,7 @@ Examples:
 - DeviceBindings_F-15ABCD_06A30762_X52 Professional H.O.T.A.S.json
 - DeviceBindings_F-16_044FB351_F16 MFD 1.json
 
-Keyboard, button, and POV bindings are stored separately for each aircraft profile. Falcon BMS 4.38 still uses shared axis mappings, so axis assignments are synchronized between all aircraft profiles (F-16, F-15 and AV-8B).
+Keyboard, button, and POV bindings are stored separately for each aircraft profile. Falcon BMS 4.38 still uses shared axis mappings, so axis assignments are synchronized between all aircraft profiles (F-16, F-15, AV-8B and F-18C).
 
 ### Compatibility Outputs
 
@@ -244,6 +245,7 @@ These files are generated outputs:
 - BMS - Auto.key
 - BMS - Auto-F15ABCD.key
 - BMS - Auto-AV8B.key
+- BMS - Auto-F18C.key
 - Setup.v100.[Device Name] {...}.xml
 
 The Launcher writes these files from the in-memory/JSON binding model. They are not the source of launcher-managed binding state.
@@ -262,6 +264,7 @@ When the Launcher loads, keyboard and device bindings are resolved independently
     - `KeyboardBindings_F-16.json`
     - `KeyboardBindings_F-15ABCD.json`
     - `KeyboardBindings_AV-8B.json`
+    - `KeyboardBindings_F-18C.json`
 6. If keyboard JSON files exist, overlay saved keyboard bindings onto the current catalog
 7. If keyboard JSON files do not exist, keep the current FULL key defaults
 8. Discover DirectInput devices

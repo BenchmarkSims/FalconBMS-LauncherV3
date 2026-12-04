@@ -73,7 +73,13 @@ public static class SupportedAircraftService
                 "AV-8B",
                 "BMS - Full-AV8B.key",
                 "BMS - Auto-AV8B.key",
-                "profileAV8B")
+                "profileAV8B"),
+
+            new(
+                "F-18C",
+                "BMS - Full-F18C.key",
+                "BMS - Auto-F18C.key",
+                "profileF18C")
 
         };
 
