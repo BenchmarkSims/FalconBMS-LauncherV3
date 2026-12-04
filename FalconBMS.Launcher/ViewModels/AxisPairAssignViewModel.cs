@@ -150,8 +150,8 @@ public sealed class AxisPairAssignViewModel : ViewModelBase, IDisposable
     private bool _canRecenterCached;
 
     // BMS currently has one axismapping.dat table shared by all aircraft, so editing an
-    // axis pair from the F-15 profile also changes it for F-16 (and vice versa). Only the
-    // F-15 popup shows the notice, since F-16 is the "home" profile pilots expect to edit freely.
+    // axis pair from another aircraft's profile also changes it for F-16 (and vice versa). Only
+    // non-F-16 popups show the notice, since F-16 is the "home" profile pilots expect to edit freely.
     public bool ShowsSharedAxisNotice { get; }
 
     public AxisPairAssignViewModel(
@@ -167,7 +167,7 @@ public sealed class AxisPairAssignViewModel : ViewModelBase, IDisposable
         _saveAxisAssignment = saveAxisAssignment;
         _closeWindow = closeWindow;
 
-        ShowsSharedAxisNotice = string.Equals(aircraftProfile, "F-15ABCD", StringComparison.OrdinalIgnoreCase);
+        ShowsSharedAxisNotice = !string.Equals(aircraftProfile, "F-16", StringComparison.OrdinalIgnoreCase);
 
         Primary = new AxisEditViewModel(
             pairDefinition.PrimaryLogicalAxisName,

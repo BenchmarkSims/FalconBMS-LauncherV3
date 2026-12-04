@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace FalconBMS.Launcher.Models.Legacy;
@@ -7,9 +8,12 @@ public sealed class LegacyImportScanResult
 {
     public string ConfigDirectory { get; init; } = "";
 
-    public string? F16AutoKeyPath { get; init; }
-
-    public string? F15AutoKeyPath { get; init; }
+    /// <summary>
+    /// AUTO key file found for each supported aircraft, keyed by aircraft profile
+    /// (e.g. "F-16" -> "...\BMS - Auto.key"). Aircraft without one are absent.
+    /// </summary>
+    public Dictionary<string, string> AutoKeyPaths { get; } =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public string? DeviceSortingPath { get; init; }
 
@@ -19,14 +23,8 @@ public sealed class LegacyImportScanResult
 
     public List<string> Warnings { get; } = new();
 
-    public bool HasF16Controls =>
-        !string.IsNullOrWhiteSpace(F16AutoKeyPath);
-
-    public bool HasF15Controls =>
-        !string.IsNullOrWhiteSpace(F15AutoKeyPath);
-
     public bool HasAnyAutoKey =>
-        HasF16Controls || HasF15Controls;
+        AutoKeyPaths.Count > 0;
 
     public int ConfiguredDeviceCount => Devices.Count;
 

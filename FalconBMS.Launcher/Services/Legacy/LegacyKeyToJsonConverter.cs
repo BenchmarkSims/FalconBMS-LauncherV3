@@ -9,17 +9,15 @@ namespace FalconBMS.Launcher.Services.Legacy;
 
 /// <summary>
 /// Converts a legacy BMS ".key" file into the (schema v2) JSON keyboard-binding format.
-/// Only F-16 is supported, for this import path.. and only keyboard-binding lines are imported. 
+/// The caller says which aircraft the file is for; only keyboard-binding lines are imported.
 /// </summary>
 internal static class LegacyKeyToJsonConverter
 {
-    const string AircraftProfile = "F-16";
-
     /// <summary>
-    /// Converts the .key file at <paramref name="sourcePath"/> to JSON, to a uniquely-named 
-    /// file in the %temp% directory.  Returns the full path of that temp json file.
+    /// Converts the .key file at <paramref name="sourcePath"/> to JSON for <paramref name="aircraftProfile"/>,
+    /// to a uniquely-named file in the %temp% directory.  Returns the full path of that temp json file.
     /// </summary>
-    public static string ConvertLegacyKeyToJson(string sourcePath)
+    public static string ConvertLegacyKeyToJson(string sourcePath, string aircraftProfile)
     {
         if (string.IsNullOrEmpty(sourcePath))
             throw new ArgumentNullException("sourcePath");
@@ -31,7 +29,7 @@ internal static class LegacyKeyToJsonConverter
         var reader = File.OpenText(sourcePath);
         var writer = new StreamWriter(jsonPath, append:false, new UTF8Encoding(encoderShouldEmitUTF8Identifier:false));
 
-        _WriteJsonHeader(writer);
+        _WriteJsonHeader(writer, aircraftProfile);
         _ConvertLineByLine(reader, writer);
         _WriteJsonFooter(writer);
 
@@ -39,6 +37,25 @@ internal static class LegacyKeyToJsonConverter
         writer.Close();
 
         return jsonPath;
+    }
+
+    /// <summary>
+    /// Returns the callback names of the keyboard-binding lines in the .key file at
+    /// <paramref name="sourcePath"/>, so the caller can tell which aircraft it is for.
+    /// </summary>
+    public static HashSet<string> ReadCallbackNames(string sourcePath)
+    {
+        var regex = _CreateTemplatedRegex(s_keyBindingLine);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string line in File.ReadLines(sourcePath))
+        {
+            var m = regex.Match(line);
+            if (m.Success)
+                names.Add(m.Groups["callback_name"].Value);
+        }
+
+        return names;
     }
 
     //
@@ -146,12 +163,12 @@ internal static class LegacyKeyToJsonConverter
         return new Regex(pattern, RegexOptions.CultureInvariant);
     }
 
-    static void _WriteJsonHeader( StreamWriter sw )
+    static void _WriteJsonHeader( StreamWriter sw, string aircraftProfile )
     {
         sw.WriteLine("{");
         sw.WriteLine("  \"schema_version\": 2,");
         sw.WriteLine("  \"binding_type\": \"keyboard\",");
-        sw.WriteLine("  \"aircraft_profile\": " + EscapeJsonString(AircraftProfile) + ",");
+        sw.WriteLine("  \"aircraft_profile\": " + EscapeJsonString(aircraftProfile) + ",");
         sw.WriteLine("  \"rows\": [");
     }
 

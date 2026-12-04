@@ -682,12 +682,12 @@
 
             <!--
                 Axis sharing notice: BMS currently uses one shared axismapping.dat table
-                for all aircraft, so an axis pair edited here from the F-15 profile also
-                affects F-16. ShowsSharedAxisNotice is only true when this popup was opened
-                from the F-15 profile, so the F-16 workflow is unaffected.
+                for all aircraft, so an axis pair edited here from another aircraft's profile
+                also affects F-16. ShowsSharedAxisNotice is only true when this popup was opened
+                from a non-F-16 profile, so the F-16 workflow is unaffected.
             -->
             <TextBlock Grid.Row="2"
-                       Text="Axes are currently shared between the F-16 and F-15. Changing this axis here will also change it for your F-16 controls."
+                       Text="Axes are currently shared between all aircraft. Changing this axis here will also change it for your F-16 controls."
                        Visibility="{Binding ShowsSharedAxisNotice, Converter={StaticResource BooleanToVisibilityConverter}}"
                        Foreground="{DynamicResource AppMutedForegroundBrush}"
                        TextWrapping="Wrap"

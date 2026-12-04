@@ -39,18 +39,35 @@ public sealed class BindingJsonImportExportService
 
         string sourceFile = openDialog.FileName;
 
-        //Airtex 20261109 - HACK: allow import of legacy .key files (F-16 only), in addition to modern .json files,
-        // by simply converting the .key to json.
-        if (0 == String.Compare(Path.GetExtension(sourceFile), ".key", StringComparison.OrdinalIgnoreCase))
-        {
-            string tempJsonPath = 
-                LegacyKeyToJsonConverter.ConvertLegacyKeyToJson(sourceFile);
-
-            sourceFile = tempJsonPath;
-        }
-
         try
         {
+            //Airtex 20261109 - HACK: allow import of legacy .key files, in addition to modern .json files,
+            // by simply converting the .key to json.
+            if (0 == String.Compare(Path.GetExtension(sourceFile), ".key", StringComparison.OrdinalIgnoreCase))
+            {
+                string? aircraftProfile =
+                    DetectLegacyKeyAircraft(sourceFile, bindingModel);
+
+                if (aircraftProfile is null)
+                {
+                    MessageBox.Show(
+                        owner,
+                        "The selected key file does not match any loaded aircraft profile.\n\n" +
+                        "The key file was not imported.",
+                        "Import Controls",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+
+                    return false;
+                }
+
+                DebugDiagnosticsService.Info(
+                    $"Legacy key import | Source=\"{sourceFile}\" | Aircraft={aircraftProfile}");
+
+                sourceFile =
+                    LegacyKeyToJsonConverter.ConvertLegacyKeyToJson(sourceFile, aircraftProfile);
+            }
+
             ImportCandidate candidate = ReadImportCandidate(sourceFile);
 
             return candidate.BindingType switch
@@ -374,6 +391,59 @@ public sealed class BindingJsonImportExportService
             MessageBoxImage.Information);
 
         return true;
+    }
+
+    /// <summary>
+    /// Works out which loaded aircraft a legacy .key file is for. A stock FULL or AUTO
+    /// key filename (e.g. "BMS - Auto-AV8B.key") decides it; otherwise the aircraft whose
+    /// catalog knows the most of the file's callbacks wins (aircraft-specific callbacks
+    /// such as SimAV8B... only exist in their own catalog). Ties go to registry order,
+    /// so F-16 first. Returns null when no loaded aircraft knows any of the callbacks.
+    /// </summary>
+    private static string? DetectLegacyKeyAircraft(
+        string keyPath,
+        BindingModel bindingModel)
+    {
+        SupportedAircraft? byName =
+            SupportedAircraftService.FindByKeyFileName(Path.GetFileName(keyPath));
+
+        if (byName is not null &&
+            bindingModel.AircraftProfiles.Any(profile =>
+                SameText(profile.AircraftProfile, byName.AircraftProfile)))
+        {
+            return byName.AircraftProfile;
+        }
+
+        HashSet<string> callbacks =
+            LegacyKeyToJsonConverter.ReadCallbackNames(keyPath);
+
+        string? bestProfile = null;
+        int bestCount = 0;
+
+        foreach (SupportedAircraft aircraft in SupportedAircraftService.GetAircraft())
+        {
+            BindingAircraftProfile? profile =
+                bindingModel.AircraftProfiles.FirstOrDefault(candidate =>
+                    SameText(candidate.AircraftProfile, aircraft.AircraftProfile));
+
+            if (profile is null)
+                continue;
+
+            int count =
+                profile.Rows
+                    .Where(row => row.IsCallback)
+                    .Select(row => row.CallbackName)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Count(callbacks.Contains);
+
+            if (count > bestCount)
+            {
+                bestCount = count;
+                bestProfile = profile.AircraftProfile;
+            }
+        }
+
+        return bestProfile;
     }
 
     private static string DisplayImportDeviceName(

@@ -20,22 +20,24 @@ public sealed class LegacyImportBackupService
         "BMS-Update";
 
     private static readonly string[] BackupIncludePatterns =
-    {
-        "axismapping.dat",
-        "joystick.cal",
-        "DeviceSorting.txt",
-        "Falcon BMS User.cfg",
+        new[]
+        {
+            "axismapping.dat",
+            "joystick.cal",
+            "DeviceSorting.txt",
+            "Falcon BMS User.cfg",
 
-        "BMS - Auto.key",
-        "BMS - Auto-F15ABCD.key",
+            "*.ini",
+            "*.lbk",
+            "*.plc",
+            "*.pop",
 
-        "*.ini",
-        "*.lbk",
-        "*.plc",
-        "*.pop",
-
-        "Setup.v100.*.xml"
-    };
+            "Setup.v100.*.xml"
+        }
+        // The AUTO key file of every supported aircraft.
+        .Concat(SupportedAircraftService.GetAircraft()
+            .Select(aircraft => aircraft.AutoKeyFileName))
+        .ToArray();
 
     private static readonly string[] BackupExcludeFileNames =
     {

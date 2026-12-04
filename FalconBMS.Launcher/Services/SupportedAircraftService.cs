@@ -67,7 +67,13 @@ public static class SupportedAircraftService
                 "F-15ABCD",
                 "BMS - Full-F15ABCD.key",
                 "BMS - Auto-F15ABCD.key",
-                "profileF15ABCD")
+                "profileF15ABCD"),
+
+            new(
+                "AV-8B",
+                "BMS - Full-AV8B.key",
+                "BMS - Auto-AV8B.key",
+                "profileAV8B")
 
         };
 
@@ -83,5 +89,16 @@ public static class SupportedAircraftService
                 aircraft.FullKeyFileName,
                 fileName,
                 StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Finds the aircraft whose FULL or AUTO key filename matches <paramref name="fileName"/>.
+    /// Returns null for any other name (e.g. a renamed or pilot-made key file).
+    /// </summary>
+    public static SupportedAircraft? FindByKeyFileName(string fileName)
+    {
+        return Aircraft.FirstOrDefault(aircraft =>
+            string.Equals(aircraft.FullKeyFileName, fileName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(aircraft.AutoKeyFileName, fileName, StringComparison.OrdinalIgnoreCase));
     }
 }

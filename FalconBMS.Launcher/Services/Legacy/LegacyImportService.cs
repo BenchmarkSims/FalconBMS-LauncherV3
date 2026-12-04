@@ -199,14 +199,11 @@ public sealed class LegacyImportService
         // SearchOption.TopDirectoryOnly also makes it explicit that archived
         // files inside backup or comparison folders must not trigger an import.
         return
-            File.Exists(
-                Path.Combine(
-                    configDirectory,
-                    "BMS - Auto.key")) ||
-            File.Exists(
-                Path.Combine(
-                    configDirectory,
-                    "BMS - Auto-F15ABCD.key")) ||
+            SupportedAircraftService.GetAircraft().Any(aircraft =>
+                File.Exists(
+                    Path.Combine(
+                        configDirectory,
+                        aircraft.AutoKeyFileName))) ||
             File.Exists(
                 Path.Combine(
                     configDirectory,
@@ -243,14 +240,6 @@ public sealed class LegacyImportService
         var result = new LegacyImportScanResult
         {
             ConfigDirectory = configDirectory,
-            F16AutoKeyPath =
-                GetExistingPath(
-                    configDirectory,
-                    "BMS - Auto.key"),
-            F15AutoKeyPath =
-                GetExistingPath(
-                    configDirectory,
-                    "BMS - Auto-F15ABCD.key"),
             DeviceSortingPath =
                 GetExistingPath(
                     configDirectory,
@@ -260,6 +249,17 @@ public sealed class LegacyImportService
                     configDirectory,
                     "Falcon BMS User.cfg")
         };
+
+        foreach (SupportedAircraft aircraft in SupportedAircraftService.GetAircraft())
+        {
+            string? autoKeyPath =
+                GetExistingPath(
+                    configDirectory,
+                    aircraft.AutoKeyFileName);
+
+            if (autoKeyPath is not null)
+                result.AutoKeyPaths[aircraft.AircraftProfile] = autoKeyPath;
+        }
 
         foreach (LegacyDeviceXmlFile legacyXml in legacyXmlFiles)
         {
@@ -342,44 +342,23 @@ public sealed class LegacyImportService
                 new HashSet<string>(
                     StringComparer.OrdinalIgnoreCase);
 
-            string f16AutoKeyPath =
-                scanResult.F16AutoKeyPath ?? "";
-
-            if (!string.IsNullOrWhiteSpace(
-                    f16AutoKeyPath))
+            foreach (KeyValuePair<string, string> autoKey in scanResult.AutoKeyPaths)
             {
-                LegacyAutoKeyImportResult f16Result =
+                string aircraftProfile =
+                    autoKey.Key;
+
+                LegacyAutoKeyImportResult autoKeyResult =
                     _autoKeyImporter.Apply(
-                        f16AutoKeyPath,
-                        "F-16",
+                        autoKey.Value,
+                        aircraftProfile,
                         bindingModel);
 
                 keyboardAssignmentsImported +=
-                    f16Result.AssignmentsImported;
+                    autoKeyResult.AssignmentsImported;
 
                 missingCallbacks.UnionWith(
-                    f16Result.MissingCallbacks.Select(
-                        callback => $"F-16: {callback}"));
-            }
-
-            string f15AutoKeyPath =
-                scanResult.F15AutoKeyPath ?? "";
-
-            if (!string.IsNullOrWhiteSpace(
-                    f15AutoKeyPath))
-            {
-                LegacyAutoKeyImportResult f15Result =
-                    _autoKeyImporter.Apply(
-                        f15AutoKeyPath,
-                        "F-15ABCD",
-                        bindingModel);
-
-                keyboardAssignmentsImported +=
-                    f15Result.AssignmentsImported;
-
-                missingCallbacks.UnionWith(
-                    f15Result.MissingCallbacks.Select(
-                        callback => $"F-15ABCD: {callback}"));
+                    autoKeyResult.MissingCallbacks.Select(
+                        callback => $"{aircraftProfile}: {callback}"));
             }
 
             IReadOnlyList<StockDeviceSetupMatch> connectedMatches =
