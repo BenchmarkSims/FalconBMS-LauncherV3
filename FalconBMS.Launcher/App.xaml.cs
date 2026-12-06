@@ -55,6 +55,9 @@ namespace FalconBMS.Launcher
                 Timeout.Infinite,
                 false);
 
+            // Before any setting is read: carry the settings over from the previous version.
+            UpgradeSettingsOnce();
+
             // Apply the saved Launcher theme before the main window is created
             ThemeService.ApplySavedThemeOnStartup();
 
@@ -91,6 +94,30 @@ namespace FalconBMS.Launcher
                 DebugDiagnosticsService.Close();
                 base.OnExit(e);
             }
+        }
+
+        // .NET keeps user settings per exe path and per version
+        // (%LOCALAPPDATA%\Benchmark_Sims\FalconBMS.Launcher.exe_Url_<path hash>\<version>\user.config),
+        // so a new version starts with defaults. On its first start, copy the newest older version's
+        // settings for this same exe path. A Launcher in another install folder is never read.
+        private static void UpgradeSettingsOnce()
+        {
+            var settings = FalconBMS.Launcher.Properties.Settings.Default;
+            if (!settings.SettingsUpgradeRequired)
+                return;
+
+            try
+            {
+                settings.Upgrade();
+                DebugDiagnosticsService.Info("Settings carried over from the previous Launcher version.");
+            }
+            catch (Exception ex)
+            {
+                DebugDiagnosticsService.Exception(ex, "Carrying settings over from the previous Launcher version failed");
+            }
+
+            settings.SettingsUpgradeRequired = false;
+            settings.Save();
         }
 
         private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
