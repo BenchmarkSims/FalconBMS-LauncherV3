@@ -19,5 +19,11 @@ public sealed class BmsInstall
     /// <summary>The "active" entry of its version in falcon_bms_locations.json.</summary>
     public bool IsActive { get; init; }
 
+    /// <summary>
+    /// Found only through the registry (e.g. 4.38 public and internal): state lives in its HKLM key and
+    /// its files in [Install]\User.
+    /// </summary>
+    public bool IsLegacy { get; init; }
+
     public string DisplayName => VersionDisplay;
 }

@@ -178,10 +178,19 @@ public sealed class MainViewModel : ViewModelBase
             DebugDiagnosticsService.Info(
                 $"Writing theater selection: {value}");
 
-            _registry.WriteString(
-                SelectedInstall.RegistryKeyName,
-                "curTheater",
-                value!);
+            try
+            {
+                _registry.WriteString(
+                    SelectedInstall.RegistryKeyName,
+                    "curTheater",
+                    value!);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                // Legacy installs keep the theater in their HKLM key, which may be missing or locked.
+                DebugDiagnosticsService.Exception(ex, "Writing theater selection failed");
+                StatusText = $"Could not save the theater: {ex.Message}";
+            }
         }
     }
 
@@ -535,12 +544,15 @@ public sealed class MainViewModel : ViewModelBase
             return;
         }
 
-        // The install marked "active" in falcon_bms_locations.json wins, wherever the
-        // Launcher runs from. The remembered pick only applies without one (legacy installs).
+        // A remembered legacy install (4.38 public or internal, registry only) stays picked: the
+        // "active" flag only chooses between installs of one locations-file version. Otherwise the
+        // install marked "active" in falcon_bms_locations.json wins, wherever the Launcher runs from.
         var last = Properties.Settings.Default.LastInstall;
+        var remembered = Installs.FirstOrDefault(i => i.RegistryKeyName == last);
         SelectedInstall =
-            Installs.FirstOrDefault(i => i.IsActive)
-            ?? Installs.FirstOrDefault(i => i.RegistryKeyName == last)
+            (remembered is { IsLegacy: true } ? remembered : null)
+            ?? Installs.FirstOrDefault(i => i.IsActive)
+            ?? remembered
             ?? Installs[0];
     }
 

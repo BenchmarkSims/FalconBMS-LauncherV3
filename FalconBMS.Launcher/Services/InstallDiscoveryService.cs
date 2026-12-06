@@ -48,10 +48,11 @@ public sealed class InstallDiscoveryService
                 BaseDir = found.Path,
                 FalconExePath = exe,
                 VersionDisplay = versionDisplay,
-                IsActive = found.Active
+                IsActive = found.Active,
+                IsLegacy = !found.Listed
             });
 
-            DebugDiagnosticsService.Info($"Discovered install '{found.Name}' at '{found.Path}' using EXE '{exe}' | Active={found.Active}");
+            DebugDiagnosticsService.Info($"Discovered install '{found.Name}' at '{found.Path}' using EXE '{exe}' | Active={found.Active} | Legacy={!found.Listed}");
             DebugDiagnosticsService.Info($"BMS EXE version info: {versionDisplay}");
         }
 

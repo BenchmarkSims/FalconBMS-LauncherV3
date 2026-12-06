@@ -56,6 +56,9 @@ namespace Benchmarksims.Falcon
     {
         private const string RegistryRoot = @"Software\Benchmark Sims";
 
+        // The first game version with user folders: an older one runs legacy whatever the locations file says.
+        private static readonly Version FirstListedVersion = new Version(4, 40);
+
         /// <summary>All installs, best guess first. Never throws.</summary>
         public static List<BmsInstall> FindInstalls()
         {
@@ -135,6 +138,7 @@ namespace Benchmarksims.Falcon
                 {
                     // Other keys ("4.41-off") are switched off.
                     if (!Regex.IsMatch(version.Key, @"^[0-9]+\.[0-9]+$")) continue;
+                    if (new Version(version.Key) < FirstListedVersion) continue;
                     IDictionary<string, object> entry = version.Value as IDictionary<string, object>;
                     IDictionary<string, object> installs = Child(entry, "installs");
                     if (installs == null) continue;
